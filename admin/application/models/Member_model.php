@@ -85,6 +85,62 @@ class Member_model extends CI_Model {
         return $this->db->update('gp_members');
     }
 
+    function get_members_datatable($start = 0, $length = 25, $search = '', $msid = '', $status = '', $letter = '', $order_col = 'UID', $order_dir = 'DESC') {
+        $allowed_cols = array('UID', 'lastname', 'MSID', 'created', 'last_login');
+        if (!in_array($order_col, $allowed_cols, TRUE)) {
+            $order_col = 'UID';
+        }
+        $order_dir = (strtoupper($order_dir) === 'ASC') ? 'ASC' : 'DESC';
+
+        $recordsTotal = (int) $this->db->count_all('gp_members');
+
+        $apply_filters = function() use ($search, $msid, $status, $letter) {
+            if ($msid !== '' && (int) $msid > 0) {
+                $this->db->where('MSID', (int) $msid);
+            }
+            if ($status === '1' || $status === '0') {
+                $this->db->where('activated', (int) $status);
+            }
+            if ($letter !== '' && preg_match('/^[A-Z]$/i', $letter)) {
+                $this->db->like('lastname', strtoupper($letter), 'after');
+            }
+            if ($search !== '') {
+                $this->db->group_start();
+                $this->db->like('firstname', $search);
+                $this->db->or_like('lastname', $search);
+                $this->db->or_like('email', $search);
+                $this->db->or_like('username', $search);
+                $this->db->or_like('gUID', $search);
+                if (ctype_digit($search)) {
+                    $this->db->or_where('UID', (int) $search);
+                }
+                $this->db->group_end();
+            }
+        };
+
+        $this->db->from('gp_members');
+        $apply_filters();
+        $recordsFiltered = (int) $this->db->count_all_results();
+
+        $this->db->select('UID, gUID, firstname, lastname, email, username, MSID, activated, created, last_login');
+        $this->db->from('gp_members');
+        $apply_filters();
+        $this->db->order_by($order_col, $order_dir);
+        if ($order_col === 'lastname') {
+            $this->db->order_by('firstname', $order_dir);
+        }
+        if ($length > 0) {
+            $this->db->limit((int) $length, max(0, (int) $start));
+        }
+        $q = $this->db->get();
+
+        return array(
+            'recordsTotal' => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data' => $q->result()
+        );
+    }
+
 
     function get_member_by_id($UID) {
         $this->db->where('UID', $UID);

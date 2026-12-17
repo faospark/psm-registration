@@ -117,6 +117,59 @@ class Members extends CI_Controller {
         $data['num'] = 'type';
         $this->render_listview($data);
     }
+    public function datatable() {
+        header('Content-Type: application/json');
+        $draw = (int) $this->input->get('draw');
+        $start = max(0, (int) $this->input->get('start'));
+        $length = (int) $this->input->get('length');
+        if ($length <= 0 || $length > 200) {
+            $length = 25;
+        }
+
+        $search_arr = $this->input->get('search');
+        $search = (is_array($search_arr) && isset($search_arr['value'])) ? trim((string) $search_arr['value']) : '';
+        $msid = trim((string) $this->input->get('msid'));
+        $status = trim((string) $this->input->get('status'));
+        $letter = trim((string) $this->input->get('letter'));
+
+        $col_map = array(0 => 'UID', 1 => 'lastname', 2 => 'MSID');
+        $order_arr = $this->input->get('order');
+        $order_col = 'UID';
+        $order_dir = 'DESC';
+        if (is_array($order_arr) && isset($order_arr[0]['column'])) {
+            $col_idx = (int) $order_arr[0]['column'];
+            if (isset($col_map[$col_idx])) {
+                $order_col = $col_map[$col_idx];
+            }
+            $order_dir = (isset($order_arr[0]['dir']) && strtolower($order_arr[0]['dir']) === 'asc') ? 'ASC' : 'DESC';
+        }
+
+        $res = $this->members->get_members_datatable($start, $length, $search, $msid, $status, $letter, $order_col, $order_dir);
+        $rows = array();
+        foreach ($res['data'] as $m) {
+            $created_ts = !empty($m->created) ? strtotime((string) $m->created) : FALSE;
+            $login_ts = !empty($m->last_login) ? strtotime((string) $m->last_login) : FALSE;
+            $rows[] = array(
+                'uid' => (int) $m->UID,
+                'guid' => (string) ($m->gUID ?? ''),
+                'firstname' => (string) ($m->firstname ?? ''),
+                'lastname' => (string) ($m->lastname ?? ''),
+                'email' => (string) ($m->email ?? ''),
+                'msid' => (int) ($m->MSID ?? 0),
+                'activated' => !empty($m->activated) ? 1 : 0,
+                'created' => $created_ts ? date('M d, Y', $created_ts) : '—',
+                'last_login' => ($login_ts && $login_ts > 0) ? date('M d, Y', $login_ts) : 'Never'
+            );
+        }
+
+        echo json_encode(array(
+            'draw' => $draw,
+            'recordsTotal' => $res['recordsTotal'],
+            'recordsFiltered' => $res['recordsFiltered'],
+            'data' => $rows
+        ));
+    }
+
     public function change_membership() {
         header('Content-Type: application/json');
         $csrf = array(

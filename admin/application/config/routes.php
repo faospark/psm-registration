@@ -87,6 +87,7 @@ $route['members/letter/([a-zA-Z])'] = 'members/by_letter/$1';
 $route['members/search'] = 'members/search';
 $route['members/type/(:num)'] = 'members/by_type/$1';
 $route['members/change-membership'] = 'members/change_membership';
+$route['members/datatable'] = 'members/datatable';
 
 #Payment Manager
 $route['payments'] = "payments/index/$0";

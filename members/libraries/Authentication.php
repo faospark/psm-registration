@@ -8,6 +8,7 @@ require_once('phpass-0.5/PasswordHash.php');
 define('STATUS_ACTIVATED', '1');
 define('STATUS_NOT_ACTIVATED', '0');
 
+#[\AllowDynamicProperties]
 class Authentication {
 
     private $error = array();
