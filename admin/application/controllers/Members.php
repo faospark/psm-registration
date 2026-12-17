@@ -27,6 +27,7 @@ class Members extends CI_Controller {
         $this->db->from('gp_members');
         $data['memberscount'] = $this->db->count_all_results();
         $data['membership_types'] = $this->members->get_membership_type();
+        $data['recent_members'] = $this->members->get_recent_members(10);
         $data['title'] = 'Members Manager';
         $data['main_content'] = 'member/index';
         $this->load->view('include/template',$data);

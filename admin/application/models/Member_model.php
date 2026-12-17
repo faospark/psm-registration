@@ -15,6 +15,13 @@ class Member_model extends CI_Model {
 		$q = $this->db->get('gp_members');
 		return $this->get_return_data($q);
 	}
+	function get_recent_members($limit = 10) {
+		$this->db->select('UID, gUID, firstname, lastname, email, MSID, activated, created, last_login');
+		$this->db->order_by('UID', 'DESC');
+		$this->db->limit((int) $limit);
+		$q = $this->db->get('gp_members');
+		return $this->get_return_data($q);
+	}
     function get_members200() {
         $this->db->order_by('UID','DESC');
         $this->db->limit('200');
