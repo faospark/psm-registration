@@ -2,6 +2,9 @@
     Options +SymLinksIfOwnerMatch
     #RewriteBase /ci-usermanager/
     RewriteBase /
+    # Block direct access to sensitive files (works on Apache, LiteSpeed Enterprise, and OpenLiteSpeed)
+    RewriteRule (^|/)(\.env|\.git|env_loader\.php|composer\.(json|lock)) - [F,L,NC]
+    RewriteRule \.(log|bak|bk|ea4bak|sql)$ - [F,L,NC]
     RewriteRule ^index\.php$ - [L]
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
@@ -11,6 +14,17 @@
     ErrorDocument 404 /index.php
 </IfModule>
 Header set X-Robots-Tag "noindex, nofollow"
+
+## Block direct web access to sensitive config, env, backup, and log files ##
+<FilesMatch "(^\.env|^\.git|env_loader\.php|composer\.(json|lock)|\.(log|bak|bk|ea4bak|sql))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
 
 ## powered by remove ##
 <IfModule mod_headers.c>

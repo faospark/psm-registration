@@ -75,15 +75,10 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	'hostname' => 'localhost',
-
-//	'username' => 'root',
-//	'password' => 'admin',
-
-	'username' => 'root',
-	'password' => '',
-
-	'database' => 'psmorgph_members',
+	'hostname' => app_env('DB_HOST', 'localhost'),
+	'username' => app_env('ADMIN_DB_USER', app_env('DB_USER', 'root')),
+	'password' => app_env('ADMIN_DB_PASS', app_env('DB_PASS', '')),
+	'database' => app_env('DB_NAME', 'psmorgph_members'),
 	'dbdriver' => 'mysqli',
 	'dbprefix' => '',
 	'pconnect' => FALSE,

@@ -23,10 +23,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 | a PHP script and you can easily do that on your own.
 |
 */
-$proto = "http" . ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == "on") ? "s" : "") . "://";
+$is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+$proto = 'http' . ($is_https ? 's' : '') . '://';
 
-//$domain = 'www.html.com/registration/';
-$domain = 'app.philsocmicro.org/';
+$domain = function_exists('app_env') ? app_env('APP_DOMAIN', 'registration.psm.org.ph/') : 'registration.psm.org.ph/';
 
 $config['base_url'] = $proto . $domain. 'admin/';
 $config['external_url']	= $proto . $domain;
@@ -320,7 +321,7 @@ $config['cache_query_string'] = FALSE;
 | http://codeigniter.com/user_guide/libraries/encryption.html
 |
 */
-$config['encryption_key'] = '@dm!n!strAt0r';
+$config['encryption_key'] = function_exists('app_env') ? app_env('ADMIN_ENCRYPTION_KEY', '@dm!n!strAt0r') : '@dm!n!strAt0r';
 
 /*
 |--------------------------------------------------------------------------
@@ -399,8 +400,8 @@ $config['sess_regenerate_destroy'] = FALSE;
 $config['cookie_prefix']	= '';
 $config['cookie_domain']	= '';
 $config['cookie_path']		= '/';
-$config['cookie_secure']	= FALSE;
-$config['cookie_httponly'] 	= FALSE;
+$config['cookie_secure']	= $is_https;
+$config['cookie_httponly'] 	= TRUE;
 
 /*
 |--------------------------------------------------------------------------
@@ -444,9 +445,9 @@ $config['global_xss_filtering'] = FALSE;
 | 'csrf_regenerate' = Regenerate token on every submission
 | 'csrf_exclude_uris' = Array of URIs which ignore CSRF checks
 */
-$config['csrf_protection'] = FALSE;
-$config['csrf_token_name'] = 'csrf_test_name';
-$config['csrf_cookie_name'] = 'csrf_cookie_name';
+$config['csrf_protection'] = TRUE;
+$config['csrf_token_name'] = 'csrf_admin_token';
+$config['csrf_cookie_name'] = 'csrf_admin_cookie';
 $config['csrf_expire'] = 7200;
 $config['csrf_regenerate'] = TRUE;
 $config['csrf_exclude_uris'] = array();

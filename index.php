@@ -53,7 +53,8 @@
  *
  * NOTE: If you change these, also change the error_reporting() code below
  */
-	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'production');
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'env_loader.php';
+	define('ENVIRONMENT', app_env('CI_ENV', 'production'));
 /*
 |---------------------------------------------------------------
 | DEFAULT TIMEZONE

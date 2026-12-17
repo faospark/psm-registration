@@ -6,7 +6,7 @@ if (!defined('BASEPATH'))
 require_once('phpass-0.5/PasswordHash.php');
 
 define('STATUS_ACTIVATED', '1');
-define('STATUS_NOT_ACTIVATED', '1');
+define('STATUS_NOT_ACTIVATED', '0');
 
 class Authentication {
 
@@ -15,6 +15,21 @@ class Authentication {
     function __construct() {
         $this->ci = & get_instance();
         $this->ci->load->model('user_model', 'users');
+    }
+
+    private function hash_password($password) {
+        return password_hash($password, PASSWORD_DEFAULT);
+    }
+
+    private function verify_password($password, $stored_hash) {
+        if (empty($stored_hash)) {
+            return FALSE;
+        }
+        if (password_verify($password, $stored_hash)) {
+            return TRUE;
+        }
+        $hasher = new PasswordHash(10, TRUE);
+        return $hasher->CheckPassword($password, $stored_hash);
     }
 
     /**
@@ -28,8 +43,12 @@ class Authentication {
      */
     function login($login, $password) {
         if (! is_null($user = $this->ci->users->get_user_by_username($login))) :
-            $hasher = new PasswordHash(10, TRUE);
-            if ($hasher->CheckPassword($password, $user->password)) :
+            if ($this->verify_password($password, $user->password)) :
+                // Transparently upgrade legacy phpass hashes to password_hash()
+                if (password_needs_rehash($user->password, PASSWORD_DEFAULT)) {
+                    $this->ci->users->reset_password($user->UID, $this->hash_password($password));
+                }
+
                 $this->ci->session->set_userdata(
                         array(
                             'UID' => $user->UID,
@@ -119,12 +138,9 @@ class Authentication {
             $this->error = 'Email address already exist!';
         } else {
             if ($this->validateImage()) :
-                $valid = FALSE;
+                return NULL;
             endif;
-            // Hash password using phpass
-            $hasher = new PasswordHash(10, TRUE);
-            $hashed_password = $hasher->HashPassword($userdata['password']);
-            $userdata['password'] = $hashed_password;
+            $userdata['password'] = $this->hash_password($userdata['password']);
 
             return $this->ci->users->create_user($userdata);
         }
@@ -151,10 +167,7 @@ class Authentication {
             if ($this->validateImage()) :
                 return NULL;
             endif;
-            // Hash password using phpass
-            $hasher = new PasswordHash(10, TRUE);
-            $hashed_password = $hasher->HashPassword($memberdata['password']);
-            $memberdata['password'] = $hashed_password;
+            $memberdata['password'] = $this->hash_password($memberdata['password']);
 
             return $this->ci->members->create_member($memberdata);
         }
@@ -162,16 +175,20 @@ class Authentication {
     }
     
     function validateImage(){
-        if ($_FILES['image']['size'] > 0) :
-            $allowedExts = array("gif", "jpeg", "jpg", "png");
-            $temp = explode(".", $_FILES["image"]["name"]);
-            $extension = end($temp);
-            if ((($_FILES["image"]["type"] == "image/gif") || ($_FILES["image"]["type"] == "image/jpeg") || ($_FILES["image"]["type"] == "image/jpg") || ($_FILES["image"]["type"] == "image/pjpeg") || ($_FILES["image"]["type"] == "image/x-png") || ($_FILES["image"]["type"] == "image/png")) && in_array($extension, $allowedExts)) {
-                if ($_FILES["image"]["error"] > 0) {
-                    $this->error = $_FILES["file"]["error"];
-                    return true;
-                }
-            } else {
+        if (isset($_FILES['image']) && $_FILES['image']['size'] > 0) :
+            if ($_FILES['image']['error'] > 0) {
+                $this->error = $_FILES['image']['error'];
+                return true;
+            }
+            $allowedExts = array('gif', 'jpeg', 'jpg', 'png');
+            $extension = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
+            $allowedMimes = array('image/gif', 'image/jpeg', 'image/png');
+            $tmpPath = $_FILES['image']['tmp_name'];
+            $mime = function_exists('finfo_open')
+                ? finfo_file(finfo_open(FILEINFO_MIME_TYPE), $tmpPath)
+                : $_FILES['image']['type'];
+            $imgInfo = @getimagesize($tmpPath);
+            if ($imgInfo === FALSE || !in_array($extension, $allowedExts, TRUE) || !in_array($mime, $allowedMimes, TRUE)) {
                 $this->error = "Invalid image file";
                 return true;
             }
@@ -246,11 +263,8 @@ class Authentication {
                 'last_ip' => $this->ci->input->ip_address(),
             );
 
-            // Hash password using phpass
             if ($password):
-                $hasher = new PasswordHash(10, TRUE);
-                $hashed_password = $hasher->HashPassword($password);
-                $data['password'] = $hashed_password;
+                $data['password'] = $this->hash_password($password);
             endif;
 
             return $this->ci->users->update_user($data, $UID);
@@ -282,11 +296,8 @@ class Authentication {
         endif;
         
         if ($valid) :
-            // Hash password using phpass
             if ($password):
-                $hasher = new PasswordHash(10, TRUE);
-                $hashed_password = $hasher->HashPassword($password);
-                $memberdata['password'] = $hashed_password;
+                $memberdata['password'] = $this->hash_password($password);
             endif;
 
             return $this->ci->members->updateMember($UID, $memberdata);
@@ -317,7 +328,7 @@ class Authentication {
                 $data['new_email_key'] = $user->new_email_key;
                 return $data;
             } elseif ($this->ci->users->is_email_available($email)) {
-                $data['new_email_key'] = md5(rand() . microtime());
+                $data['new_email_key'] = bin2hex(random_bytes(32));
                 $this->ci->users->set_new_email($UID, $email, $data['new_email_key'], FALSE);
                 return $data;
             } else {
@@ -360,7 +371,7 @@ class Authentication {
                     'UID' => $user->UID,
                     'username' => $user->username,
                     'email' => $user->email,
-                    'new_pass_key' => md5(rand() . microtime()),
+                    'new_pass_key' => bin2hex(random_bytes(32)),
                 );
 
                 $this->ci->users->set_password_key($user->UID, $data['new_pass_key']);
@@ -400,9 +411,7 @@ class Authentication {
 
             if (!is_null($user = $this->ci->users->get_user_by_id($UID))) {
 
-                // Hash password using phpass
-                $hasher = new PasswordHash(10,TRUE);
-                $hashed_password = $hasher->HashPassword($password);
+                $hashed_password = $this->hash_password($password);
 
                 if ($this->ci->users->reset_password($UID, $hashed_password)) { // success
                     // Clear all user's autologins
@@ -433,13 +442,8 @@ class Authentication {
 
         if (!is_null($user = $this->ci->users->get_user_by_id($user_id, TRUE))) {
 
-            // Check if old password correct
-            $hasher = new PasswordHash(
-                            $this->ci->config->item('phpass_hash_strength', 'tank_auth'),
-                            $this->ci->config->item('phpass_hash_portable', 'tank_auth'));
-            if ($hasher->CheckPassword($old_pass, $user->password)) {   // success
-                // Hash new password using phpass
-                $hashed_password = $hasher->HashPassword($new_pass);
+            if ($this->verify_password($old_pass, $user->password)) {   // success
+                $hashed_password = $this->hash_password($new_pass);
 
                 // Replace old password with new one
                 $this->ci->users->change_password($user_id, $hashed_password);
@@ -465,9 +469,7 @@ class Authentication {
 
         if (!is_null($user = $this->ci->users->get_user_by_id($user_id, TRUE))) {
 
-            // Check if password correct
-            $hasher = new PasswordHash(10, TRUE);
-            if ($hasher->CheckPassword($password, $user->password)) {   // success
+            if ($this->verify_password($password, $user->password)) {   // success
                 $data = array(
                     'user_id' => $user_id,
                     'username' => $user->username,
@@ -480,7 +482,7 @@ class Authentication {
                     $data['new_email_key'] = $user->new_email_key;
                     return $data;
                 } elseif ($this->ci->users->is_email_available($new_email)) {
-                    $data['new_email_key'] = md5(rand() . microtime());
+                    $data['new_email_key'] = bin2hex(random_bytes(32));
                     $this->ci->users->set_new_email($user_id, $new_email, $data['new_email_key'], TRUE);
                     return $data;
                 } else {
@@ -534,89 +536,6 @@ class Authentication {
      */
     function get_error_message() {
         return $this->error;
-    }
-
-    /**
-     * Save data for user's autologin
-     *
-     * @param	int
-     * @return	bool
-     */
-    private function create_autologin($user_id) {
-        $this->ci->load->helper('cookie');
-        $key = substr(md5(uniqid(rand() . get_cookie($this->ci->config->item('sess_cookie_name')))), 0, 16);
-
-        $this->ci->load->model('tank_auth/user_autologin');
-        $this->ci->user_autologin->purge($user_id);
-
-        if ($this->ci->user_autologin->set($user_id, md5($key))) {
-            set_cookie(array(
-                'name' => $this->ci->config->item('autologin_cookie_name', 'tank_auth'),
-                'value' => serialize(array('user_id' => $user_id, 'key' => $key)),
-                'expire' => $this->ci->config->item('autologin_cookie_life', 'tank_auth'),
-            ));
-            return TRUE;
-        }
-        return FALSE;
-    }
-
-    /**
-     * Clear user's autologin data
-     *
-     * @return	void
-     */
-    private function delete_autologin() {
-        $this->ci->load->helper('cookie');
-        if ($cookie = get_cookie($this->ci->config->item('autologin_cookie_name', 'tank_auth'), TRUE)) {
-
-            $data = unserialize($cookie);
-
-            $this->ci->load->model('tank_auth/user_autologin');
-            $this->ci->user_autologin->delete($data['user_id'], md5($data['key']));
-
-            delete_cookie($this->ci->config->item('autologin_cookie_name', 'tank_auth'));
-        }
-    }
-
-    /**
-     * Login user automatically if he/she provides correct autologin verification
-     *
-     * @return	void
-     */
-    private function autologin() {
-        if (!$this->is_logged_in() AND !$this->is_logged_in(FALSE)) {   // not logged in (as any user)
-            $this->ci->load->helper('cookie');
-            if ($cookie = get_cookie($this->ci->config->item('autologin_cookie_name', 'tank_auth'), TRUE)) {
-
-                $data = unserialize($cookie);
-
-                if (isset($data['key']) AND isset($data['user_id'])) {
-
-                    $this->ci->load->model('tank_auth/user_autologin');
-                    if (!is_null($user = $this->ci->user_autologin->get($data['user_id'], md5($data['key'])))) {
-
-                        // Login user
-                        $this->ci->session->set_userdata(array(
-                            'user_id' => $user->id,
-                            'username' => $user->username,
-                            'status' => STATUS_ACTIVATED,
-                        ));
-
-                        // Renew users cookie to prevent it from expiring
-                        set_cookie(array(
-                            'name' => $this->ci->config->item('autologin_cookie_name', 'tank_auth'),
-                            'value' => $cookie,
-                            'expire' => $this->ci->config->item('autologin_cookie_life', 'tank_auth'),
-                        ));
-
-                        $this->ci->users->update_login_info(
-                                $user->id, $this->ci->config->item('login_record_ip', 'tank_auth'), $this->ci->config->item('login_record_time', 'tank_auth'));
-                        return TRUE;
-                    }
-                }
-            }
-        }
-        return FALSE;
     }
 
     /**

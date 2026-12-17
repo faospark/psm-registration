@@ -17,11 +17,6 @@
     <meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ffffff">
     <link rel="preconnect" href="https://www.google-analytics.com">
-    <script>
-        if (!(window.fetch && window.Promise && [].includes && Object.assign && window.Map)) {
-            document.write('<script src="https://polyfill.io/v3/polyfill.min.js?features=IntersectionObserver%2ClocalStorage%2Cfetch%2CrequestAnimationFrame%2C%7Ehtml5-elements"></scr' + 'ipt>')
-        }
-    </script>
     <link rel='preload' href='<?php echo external_url(); ?>assets/vendor/fontawesome/js/all.min.js' as='script'/>
     <link rel='preload' href='<?php echo external_url(); ?>assets/vendor/pace/pace.min.js' as='script'/>
     <link rel='preload' href='<?php echo external_url(); ?>assets/vendor/jquery/jquery.min.js' as='script'/>

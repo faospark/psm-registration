@@ -21,14 +21,8 @@
     <link rel='preload' href='<?php echo external_url(); ?>assets/vendor/pace/pace.min.js' as='script' />
     <!-- <link rel='preload' href='<?php echo external_url(); ?>assets/vendor/jquery/jquery.min.js' as='script' /> -->
     <link rel='preload' href='<?php echo external_url(); ?>assets/js/jquery-3.6.3.min.js' as='script' />
-    <!-- <link rel="stylesheet" href="<?php echo external_url(); ?>assets/css/sb-admin-2.min.css">
+    <link rel="stylesheet" href="<?php echo external_url(); ?>assets/css/sb-admin-2.min.css">
     <link rel="stylesheet" href="<?php echo external_url(); ?>assets/css/m-admin.css">
-     -->
-     <style>
-     <?php echo file_get_contents("assets/css/sb-admin-2.min.css");?>
-     <?php echo file_get_contents("assets/css/m-admin.css");?>
- 
- </style>
     <script defer src="https://www.googletagmanager.com/gtag/js?id=G-ZBQJ73EGD4"></script>
 	<script type="module">window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', 'G-ZBQJ73EGD4');</script>
     <?php if (($s1 == '') || ($s1 == 'login') || ($s1 == 'sign-up') || ($s1 == 'forgot-password') || ($s1 == 'reset-password')) : ?>

@@ -119,21 +119,25 @@ class Members extends CI_Controller {
     }
     public function change_membership() {
         header('Content-Type: application/json');
+        $csrf = array(
+            'csrf_name' => $this->security->get_csrf_token_name(),
+            'csrf_hash' => $this->security->get_csrf_hash()
+        );
         $uid = (int) $this->input->post('uid');
         $msid = (int) $this->input->post('msid');
         if ($uid <= 0 || $msid <= 0) {
-            echo json_encode(array('status' => 'error', 'message' => 'Invalid parameters.'));
+            echo json_encode(array_merge(array('status' => 'error', 'message' => 'Invalid parameters.'), $csrf));
             return;
         }
         $type_obj = $this->members->get_membership_type_by_id($msid);
         if (!$type_obj) {
-            echo json_encode(array('status' => 'error', 'message' => 'Invalid membership type.'));
+            echo json_encode(array_merge(array('status' => 'error', 'message' => 'Invalid membership type.'), $csrf));
             return;
         }
         if ($this->members->update_membership_type($uid, $msid)) {
-            echo json_encode(array('status' => 'ok', 'msid' => $msid, 'type' => $type_obj->type));
+            echo json_encode(array_merge(array('status' => 'ok', 'msid' => $msid, 'type' => $type_obj->type), $csrf));
         } else {
-            echo json_encode(array('status' => 'error', 'message' => 'Failed to update membership.'));
+            echo json_encode(array_merge(array('status' => 'error', 'message' => 'Failed to update membership.'), $csrf));
         }
     }
 

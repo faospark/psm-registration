@@ -21,6 +21,10 @@
 !/admin/application/logs/index.html
 *.log
 
+# Deployment staging
+/_upload/
+/deploy.zip
+
 # OS & editor files
 .DS_Store
 Thumbs.db

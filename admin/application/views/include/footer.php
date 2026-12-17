@@ -116,6 +116,8 @@
                             }
                         });
                     });
+                    var adminCsrfName = '<?php echo $this->security->get_csrf_token_name(); ?>';
+                    var adminCsrfHash = '<?php echo $this->security->get_csrf_hash(); ?>';
                     $(document).on('change', '.quick-membership', function() {
                         var $select = $(this);
                         var uid = $select.data('uid');
@@ -124,12 +126,17 @@
                         var $status = $select.siblings('.membership-status');
                         $select.prop('disabled', true);
                         $status.html('<span class="text-muted">Saving...</span>');
+                        var postData = { uid: uid, msid: msid };
+                        postData[adminCsrfName] = adminCsrfHash;
                         $.ajax({
                             url: '<?php echo base_url(); ?>members/change-membership',
                             type: 'POST',
                             dataType: 'json',
-                            data: { uid: uid, msid: msid },
+                            data: postData,
                             success: function(res) {
+                                if (res && res.csrf_hash) {
+                                    adminCsrfHash = res.csrf_hash;
+                                }
                                 if (res && res.status === 'ok') {
                                     $select.data('prev', msid);
                                     $status.html('<span class="text-success"><i class="fas fa-check"></i> Saved</span>');
