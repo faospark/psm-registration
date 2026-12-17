@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+/vendor/
+/assets/node_modules/
+
+# User uploads & generated files
+/uploads/
+
+# Cache & logs
+/members/cache/*
+!/members/cache/index.html
+/members/logs/*
+!/members/logs/index.html
+/admin/application/cache/*
+!/admin/application/cache/index.html
+/admin/application/logs/*
+!/admin/application/logs/index.html
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
